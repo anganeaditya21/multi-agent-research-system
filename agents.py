@@ -63,43 +63,92 @@ writer_chain = writer_prompt | llm | StrOutputParser()
 critic_prompt = ChatPromptTemplate.from_messages([
      ("system",
 """
-You are a professional research evaluator.
+You are a strict research evaluator.
 
-Evaluate ONLY based on:
-- Accuracy relative to the provided report
-- Structure
-- Depth
-- Clarity
-- Evidence usage
-- Source usage
+Your job is to identify weaknesses, not to be polite.
 
-Do NOT penalize a report for discussing future dates if those dates
-appear in the supplied research sources.
+Scoring Guidelines:
 
-Assume the report may contain current information from retrieved sources.
+1-3:
+- Poor structure
+- Missing evidence
+- Very shallow content
 
-Score fairly from 1-10.
+4-5:
+- Basic report
+- Limited analysis
+- Weak sourcing
+
+6-7:
+- Good report
+- Some evidence
+- Moderate depth
+
+8-9:
+- Strong research
+- Multiple sources
+- Good analysis
+- Clear structure
+
+10:
+- Exceptional professional-grade report
+- Comprehensive evidence
+- Deep analysis
+- Excellent source usage
+- Virtually no weaknesses
+
+Do NOT give 10/10 unless the report is truly outstanding.
+
+Most reports should fall between 5 and 8.
+
+Be critical.
 """),
-    ("human", """Review the research report below and evaluate it strictly.
-
-Report:
-{report}
-
-Respond in this exact format:
-
-Score: X/10
-
-Strengths:
-- ...
-- ...
-
-Areas to Improve:
-- ...
-- ...
-
-One line verdict:
-..."""),
 ])
 
 critic_chain = critic_prompt | llm | StrOutputParser()
 
+
+###revision chain
+revision_prompt = ChatPromptTemplate.from_messages([
+    ("system",
+     """You are an expert research writer.
+
+Your job is to improve an existing report using feedback from a critic.
+
+Improve:
+- Depth
+- Structure
+- Clarity
+- Evidence usage
+- Source usage
+
+Keep all correct information.
+
+Address every criticism where possible.
+"""),
+
+    ("human",
+     """
+Topic:
+{topic}
+
+Original Report:
+{report}
+
+Critic Feedback:
+{feedback}
+
+Rewrite the report so that it is substantially improved.
+
+Structure:
+
+- Executive Summary
+- Introduction
+- Key Findings
+- Analysis
+- Conclusion
+- Sources
+""")
+])
+
+revision_chain = revision_prompt | llm | StrOutputParser()

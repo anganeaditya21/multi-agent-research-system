@@ -1,5 +1,17 @@
-from agents import writer_chain, critic_chain
+from agents import (
+    writer_chain,
+    critic_chain,
+    revision_chain
+)
 from tools import raw_search, scrape_url
+import re 
+def extract_score(feedback):
+    match = re.search(r"Score:\s*(\d+(?:\.\d+)?)", feedback)
+
+    if match:
+        return float(match.group(1))
+
+    return 0
 def run_research_pipeline(topic : str) -> dict:
 
     state = {}
@@ -56,17 +68,59 @@ def run_research_pipeline(topic : str) -> dict:
 
     print("\n Final Report\n",state['report'])
 
-    #critic report 
+    # critic + revision loop
+    print("\n" + " =" * 50)
+    print("step 4 - critic and revision loop")
+    print("=" * 50)
 
-    print("\n"+" ="*50)
-    print("step 4 - critic is reviewing the report ")
-    print("="*50)
+    report = state["report"]
+    if not report:
+        raise ValueError("Writer returned an empty report.")
+    state["feedback_history"] = []
 
-    state["feedback"] = critic_chain.invoke({
-        "report":state['report']
-    })
+    for i in range(3):
 
-    print("\n critic report \n", state['feedback'])
+        print(f"\nIteration {i+1}")
+        print("-" * 50)
+
+        feedback = critic_chain.invoke({
+            "report": report
+        })
+        state["feedback_history"].append(feedback)
+
+        print("\nCritic Feedback:\n")
+        print(feedback)
+
+        score = extract_score(feedback)
+
+        print(f"\nScore = {score}/10")
+
+        if score >= 8:
+            print("\nTarget quality reached.")
+            break
+
+        print("\nRevising report...")
+
+        report = revision_chain.invoke({
+            "topic": topic,
+            "report": report,
+            "feedback": feedback
+        })
+
+    state["feedback"] = feedback
+    state["final_report"] = report
+
+    print("\nFeedback History:")
+
+    for idx, fb in enumerate(state["feedback_history"], start=1):
+        score = extract_score(fb)
+        print(f"Iteration {idx}: {score}/10")
+
+    print("\n" + "=" * 50)
+    print("FINAL REVISED REPORT")
+    print("=" * 50)
+
+    print(state["final_report"])
 
     return state
 
