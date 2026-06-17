@@ -61,7 +61,7 @@ writer_chain = writer_prompt | llm | StrOutputParser()
 
 ###critic_chain 
 critic_prompt = ChatPromptTemplate.from_messages([
-     ("system",
+    ("system",
 """
 You are a strict research evaluator.
 
@@ -103,6 +103,18 @@ Most reports should fall between 5 and 8.
 
 Be critical.
 """),
+    ("human",
+"""Review the following research report and provide detailed feedback.
+
+Report:
+{report}
+
+End your review with exactly this line:
+Score: X/10
+
+Where X is your numerical score from 1 to 10.
+"""),
+
 ])
 
 critic_chain = critic_prompt | llm | StrOutputParser()
